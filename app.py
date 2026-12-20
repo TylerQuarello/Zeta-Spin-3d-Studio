@@ -616,10 +616,15 @@ def process_3d_job(
             zf.write(fp, arcname=os.path.basename(fp))
     if preview_path and os.path.exists(preview_path):
         prev_mesh = trimesh.load(preview_path, force="mesh")
-        if len(prev_mesh.faces) > 20000:
-            prev_mesh = prev_mesh.simplify_quadric_decimation(face_count=20000)
-        preview_path = os.path.join(OUTPUT_DIR, "mobile_preview.stl")
+        if len(prev_mesh.faces) > 45000:
+            prev_mesh = prev_mesh.simplify_quadric_decimation(face_count=45000)
+        prev_mesh.visual = trimesh.visual.ColorVisuals(
+            mesh=prev_mesh,
+            face_colors=[185, 192, 200, 255]
+        )
+        preview_path = os.path.join(OUTPUT_DIR, "mobile_preview.glb")
         prev_mesh.export(preview_path)
+
 
     return preview_path, zip_path, "\n".join(logs)
 
