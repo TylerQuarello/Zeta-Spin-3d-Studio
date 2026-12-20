@@ -122,6 +122,8 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
     loaded = trimesh.load(file_path, force="mesh")
     if isinstance(loaded, trimesh.Scene):
         loaded = trimesh.util.concatenate(tuple(loaded.geometry.values()))
+    if len(loaded.faces) > 25000:
+        loaded = loaded.simplify_quadric_decimation(face_count=25000)
 
     components = loaded.split(only_watertight=False)
     main_body = max(components, key=lambda c: len(c.faces)) if len(components) > 1 else loaded.copy()
@@ -131,8 +133,7 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
     main_body.update_faces(main_body.unique_faces())
     main_body.fill_holes()
     main_body.fix_normals()
-    if len(main_body.faces) > 35000:
-        main_body = main_body.simplify_quadric_decimation(face_count=35000)
+
 
 
     if not main_body.is_watertight:
@@ -425,7 +426,7 @@ def generate_auto_supports(
 
             trunk_xy = centroid_xy + radial_dir * 10.0
             for _ in range(4):
-                if not mesh.contains(np.array([[trunk_xy[0], trunk_xy[1], 1.0]]))[0]:
+                if len(mesh.faces) > 15000 or not mesh.contains(np.array([[trunk_xy[0], trunk_xy[1], 1.0]])):
                     break
                 trunk_xy += radial_dir * 6.0
 
@@ -619,7 +620,7 @@ with gr.Blocks(title="ZetaSpin & CR-Scan 01 Print-Ready Studio") as demo:
                 enable_rescale = gr.Checkbox(value=True, label="Refiner 1: Rescale")
                 target_max_mm = gr.Slider(30.0, 450.0, value=160.0, step=5.0, label="Target Max Size (mm)")
             with gr.Row():
-                enable_upscale = gr.Checkbox(value=True, label="Upscale & Detail Transfer")
+                enable_upscale = gr.Checkbox(value=False, label="Upscale & Detail Transfer")
                 enable_auto_orient = gr.Checkbox(value=False, label="Auto-Orient Flattest Face to Bed")
                 enable_smooth = gr.Checkbox(value=True, label="Refiner 2: Taubin Smooth & Repair")
             with gr.Row():
