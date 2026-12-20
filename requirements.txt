@@ -5,3 +5,4 @@ numpy
 gradio
 rtree
 networkx
+scikit-image
