@@ -342,14 +342,15 @@ def generate_auto_supports(
         contact_pts = contact_pts[:85]
 
 
-    ray_origins = contact_pts - np.array([0.0, 0.0, 0.30])
-    ray_dirs = np.tile(np.array([0.0, 0.0, -1.0]), (len(contact_pts), 1))
-    hit_locs, index_ray, _ = mesh.ray.intersects_location(ray_origins=ray_origins, ray_directions=ray_dirs)
-
     blocked = np.zeros(len(contact_pts), dtype=bool)
-    for r_idx, hit in zip(index_ray, hit_locs):
-        if hit[2] > 0.4:
-            blocked[r_idx] = True
+    if len(mesh.faces) <= 40000:
+        ray_origins = contact_pts - np.array([0.0, 0.0, 0.30])
+        ray_dirs = np.tile(np.array([0.0, 0.0, -1.0]), (len(contact_pts), 1))
+        hit_locs, index_ray, _ = mesh.ray.intersects_location(ray_origins=ray_origins, ray_directions=ray_dirs)
+        for r_idx, hit in zip(index_ray, hit_locs):
+            if hit[2] > 0.4:
+                blocked[r_idx] = True
+
 
     tree_pts, net_pts = [], []
     for i, pt in enumerate(contact_pts):
@@ -449,14 +450,19 @@ def generate_auto_supports(
     if not support_solids:
         return mesh, None
 
-    try:
-        all_supports = trimesh.boolean.union(support_solids, engine="manifold")
-        all_supports.fix_normals()
-        combined = trimesh.boolean.union([mesh, all_supports], engine="manifold")
-        combined.fix_normals()
-    except Exception:
+    if len(mesh.faces) > 40000:
         all_supports = trimesh.util.concatenate(support_solids)
         combined = trimesh.util.concatenate([mesh, all_supports])
+    else:
+        try:
+            all_supports = trimesh.boolean.union(support_solids, engine="manifold")
+            all_supports.fix_normals()
+            combined = trimesh.boolean.union([mesh, all_supports], engine="manifold")
+            combined.fix_normals()
+        except Exception:
+            all_supports = trimesh.util.concatenate(support_solids)
+            combined = trimesh.util.concatenate([mesh, all_supports])
+
     return combined, all_supports
 
 
