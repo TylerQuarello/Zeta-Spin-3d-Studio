@@ -134,7 +134,8 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
     if not main_body.is_watertight:
         max_extent = float(np.max(main_body.extents))
-        pitch = max(max_extent * voxel_pitch_ratio, 0.22)
+        pitch = max(max_extent * 0.014, 0.65)
+
         vox = main_body.voxelized(pitch=pitch)
         mat = vox.matrix.copy()
         mat[:, :, 0] = True
@@ -338,6 +339,8 @@ def generate_auto_supports(
     grid_keys = np.round(pts[:, :2] / 4.0).astype(int)
     _, unique_indices = np.unique(grid_keys, axis=0, return_index=True)
     contact_pts = pts[unique_indices]
+        contact_pts = contact_pts[:85]
+
 
     ray_origins = contact_pts - np.array([0.0, 0.0, 0.30])
     ray_dirs = np.tile(np.array([0.0, 0.0, -1.0]), (len(contact_pts), 1))
