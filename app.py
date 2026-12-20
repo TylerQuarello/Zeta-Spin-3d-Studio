@@ -128,7 +128,8 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
         with open(file_path, "rb") as f:
             f.seek(80)
             tri_count = struct.unpack("<I", f.read(4))[0]
-        if 150000 < tri_count < 5_000_000 and file_size == 84 + tri_count * 50:
+               if 150000 < tri_count < 5_000_000 and file_size >= 84 + tri_count * 50:
+ 
             dt = np.dtype([("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("attr", "<u2")])
             mm = np.memmap(file_path, dtype=dt, mode="r", offset=84, shape=(tri_count,))
             verts_f32 = np.array(mm["v"], dtype=np.float32).reshape(-1, 3)
@@ -165,7 +166,7 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
             del valid
             gc.collect()
 
-            if len(faces) > 150000:
+            if len(faces) > 180000:
                 reduction = 1.0 - (150000.0 / float(len(faces)))
                 uniq_verts, faces = fast_simplification.simplify(uniq_verts, faces, target_reduction=reduction)
                 gc.collect()
