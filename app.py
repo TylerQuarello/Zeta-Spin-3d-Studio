@@ -125,8 +125,8 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
     if isinstance(loaded, trimesh.Scene):
         loaded = trimesh.util.concatenate(tuple(loaded.geometry.values()))
-    if len(loaded.faces) > 30000:
-        loaded = loaded.simplify_quadric_decimation(face_count=30000)
+    if len(loaded.faces) > 75000:
+        loaded = loaded.simplify_quadric_decimation(face_count=75000)
     gc.collect()
 
 
