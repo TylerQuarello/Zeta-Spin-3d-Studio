@@ -1,0 +1,5 @@
+trimesh
+manifold3d
+scipy
+numpy
+gradio
