@@ -119,15 +119,37 @@ def sweep_watertight_tubes(trajectories: np.ndarray, radius: float = 0.14, n_sid
 
 def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_pitch_ratio: float = 0.012) -> trimesh.Trimesh:
     """Cleans raw Creality CR-Scan 01 meshes into watertight, flat-based printable solids."""
-    import gc
-    loaded = trimesh.load(file_path, force="mesh")
+    import gc, struct
+    loaded = None
+    if file_path.lower().endswith(".stl") and os.path.getsize(file_path) > 10_000_000:
+        file_size = os.path.getsize(file_path)
+        with open(file_path, "rb") as f:
+            f.seek(80)
+            tri_count = struct.unpack("<I", f.read(4))[0]
+        if 150000 < tri_count < 3_000_000 and file_size == 84 + tri_count * 50:
+            dt = np.dtype([("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("attr", "<u2")])
+            mm = np.memmap(file_path, dtype=dt, mode="r", offset=84, shape=(tri_count,))
+            raw_verts = np.array(mm["v"], dtype=np.float32).reshape(-1, 3)
+            del mm
+            gc.collect()
+            uniq_verts, inv = np.unique(raw_verts, axis=0, return_inverse=True)
+            del raw_verts
+            gc.collect()
+            faces = inv.reshape(-1, 3)
+            del inv
+            gc.collect()
+            loaded = trimesh.Trimesh(vertices=uniq_verts, faces=faces, process=False)
+            del uniq_verts, faces
+            gc.collect()
 
-
+    if loaded is None:
+        loaded = trimesh.load(file_path, force="mesh")
     if isinstance(loaded, trimesh.Scene):
         loaded = trimesh.util.concatenate(tuple(loaded.geometry.values()))
     if len(loaded.faces) > 150000:
         loaded = loaded.simplify_quadric_decimation(face_count=150000)
     gc.collect()
+
 
 
     components = loaded.split(only_watertight=False)
