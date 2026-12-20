@@ -138,7 +138,7 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
             vmin = verts_f32.min(axis=0)
             extent = float(np.max(verts_f32.max(axis=0) - vmin))
-            target_grid = 220.0 if tri_count > 350000 else 2000.0
+            target_grid = 155.0 if tri_count > 350000 else 2000.0
             cell_size = max(extent / target_grid, 1e-4)
 
             q = np.floor((verts_f32 - vmin) / cell_size).astype(np.int64)
@@ -166,8 +166,9 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
             del valid
             gc.collect()
 
-            if len(faces) > 180000:
-                reduction = 1.0 - (150000.0 / float(len(faces)))
+            if len(faces) > 85000:
+                reduction = 1.0 - (75000.0 / float(len(faces)))
+ 
                 uniq_verts, faces = fast_simplification.simplify(uniq_verts, faces, target_reduction=reduction)
                 gc.collect()
 
@@ -194,8 +195,9 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
     kept = [c for c in components if len(c.faces) >= min_faces]
     main_body = trimesh.util.concatenate(kept) if kept else max(components, key=lambda c: len(c.faces))
 
+    if len(main_body.faces) < 60000:
+        main_body.merge_vertices()
 
-    main_body.merge_vertices()
     main_body.update_faces(main_body.nondegenerate_faces())
     main_body.update_faces(main_body.unique_faces())
     main_body.fix_normals()
