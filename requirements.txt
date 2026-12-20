@@ -6,3 +6,5 @@ gradio
 rtree
 networkx
 scikit-image
+shapely
+mapbox_earcut
