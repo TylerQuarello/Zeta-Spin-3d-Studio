@@ -120,24 +120,37 @@ def sweep_watertight_tubes(trajectories: np.ndarray, radius: float = 0.14, n_sid
 def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_pitch_ratio: float = 0.012) -> trimesh.Trimesh:
     """Cleans raw Creality CR-Scan 01 meshes into watertight, flat-based printable solids."""
     import gc, struct
+    import fast_simplification
+
     loaded = None
     if file_path.lower().endswith(".stl") and os.path.getsize(file_path) > 10_000_000:
         file_size = os.path.getsize(file_path)
         with open(file_path, "rb") as f:
             f.seek(80)
             tri_count = struct.unpack("<I", f.read(4))[0]
-        if 150000 < tri_count < 3_000_000 and file_size == 84 + tri_count * 50:
+        if 150000 < tri_count < 4_000_000 and file_size == 84 + tri_count * 50:
             dt = np.dtype([("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("attr", "<u2")])
             mm = np.memmap(file_path, dtype=dt, mode="r", offset=84, shape=(tri_count,))
-            raw_verts = np.array(mm["v"], dtype=np.float32).reshape(-1, 3)
+            # Quantize to 0.001mm integers & hash via 1D int64 keys (uses ~40 MB instead of 350 MB)
+            verts_f32 = np.array(mm["v"], dtype=np.float32).reshape(-1, 3)
             del mm
             gc.collect()
-            uniq_verts, inv = np.unique(raw_verts, axis=0, return_inverse=True)
-            del raw_verts
-            gc.collect()
-            faces = inv.reshape(-1, 3)
+            q = np.round(verts_f32 * 1000.0).astype(np.int64)
+            keys = (q[:, 0] + 10_000_000) * 100_000_000_000_000 + (q[:, 1] + 10_000_000) * 10_000_000 + (q[:, 2] + 10_000_000)
+            del q
+            _, uniq_idx, inv = np.unique(keys, return_index=True, return_inverse=True)
+            del keys
+            uniq_verts = verts_f32[uniq_idx]
+            del verts_f32, uniq_idx
+            faces = inv.reshape(-1, 3).astype(np.int32)
             del inv
             gc.collect()
+
+            if len(faces) > 150000:
+                reduction = 1.0 - (150000.0 / float(len(faces)))
+                uniq_verts, faces = fast_simplification.simplify(uniq_verts, faces, target_reduction=reduction)
+                gc.collect()
+
             loaded = trimesh.Trimesh(vertices=uniq_verts, faces=faces, process=False)
             del uniq_verts, faces
             gc.collect()
@@ -149,6 +162,7 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
     if len(loaded.faces) > 150000:
         loaded = loaded.simplify_quadric_decimation(face_count=150000)
     gc.collect()
+
 
 
 
@@ -716,4 +730,5 @@ with gr.Blocks(title="ZetaSpin & CR-Scan 01 Print-Ready Studio") as demo:
     )
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+        demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)), max_file_size="35mb")
+
