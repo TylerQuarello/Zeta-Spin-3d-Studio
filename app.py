@@ -734,6 +734,7 @@ with gr.Blocks(title="ZetaSpin & CR-Scan 01 Print-Ready Studio") as demo:
     )
 
 if __name__ == "__main__":
-            demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)), max_file_size="48mb")
+                demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)), max_file_size="20mb")
+
 
 
