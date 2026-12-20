@@ -146,7 +146,8 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
     if not main_body.is_watertight:
         max_extent = float(np.max(main_body.extents))
-        pitch = max(max_extent * 0.014, 0.65)
+            pitch = max(max_extent / 80.0, 0.75)
+
 
         vox = main_body.voxelized(pitch=pitch)
         mat = vox.matrix.copy()
