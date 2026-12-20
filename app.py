@@ -1,4 +1,5 @@
 import os
+import traceback
 import zipfile
 import numpy as np
 import trimesh
@@ -445,11 +446,16 @@ def generate_auto_supports(
     if not support_solids:
         return mesh, None
 
-    all_supports = trimesh.boolean.union(support_solids, engine="manifold")
-    all_supports.fix_normals()
-    combined = trimesh.boolean.union([mesh, all_supports], engine="manifold")
-    combined.fix_normals()
+    try:
+        all_supports = trimesh.boolean.union(support_solids, engine="manifold")
+        all_supports.fix_normals()
+        combined = trimesh.boolean.union([mesh, all_supports], engine="manifold")
+        combined.fix_normals()
+    except Exception:
+        all_supports = trimesh.util.concatenate(support_solids)
+        combined = trimesh.util.concatenate([mesh, all_supports])
     return combined, all_supports
+
 
 def generate_negative_box_mold(mesh: trimesh.Trimesh, wall_mm: float = 8.0) -> trimesh.Trimesh:
     bounds = mesh.bounds
