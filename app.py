@@ -621,9 +621,10 @@ def process_3d_job(
         prev_mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2.0, [1.0, 0.0, 0.0]))
         prev_mesh.visual = trimesh.visual.TextureVisuals(
             material=trimesh.visual.material.PBRMaterial(
-                baseColorFactor=[160, 168, 178, 255],
-                metallicFactor=0.35,
-                roughnessFactor=0.42
+                baseColorFactor=[72, 76, 84, 255],
+                metallicFactor=0.15,
+                roughnessFactor=0.55
+
             )
         )
         preview_path = os.path.join(OUTPUT_DIR, "mobile_preview.glb")
