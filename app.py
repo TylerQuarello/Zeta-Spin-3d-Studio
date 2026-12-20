@@ -354,11 +354,15 @@ def generate_auto_supports(
     grid_keys = np.round(pts[:, :2] / 4.0).astype(int)
     _, unique_indices = np.unique(grid_keys, axis=0, return_index=True)
     contact_pts = pts[unique_indices]
-    contact_pts = contact_pts[:85]
+    if len(contact_pts) > 110:
+        order = np.argsort(-contact_pts[:, 2])
+        keep = np.linspace(0, len(order) - 1, 110, dtype=int)
+        contact_pts = contact_pts[order[keep]]
+
 
 
     blocked = np.zeros(len(contact_pts), dtype=bool)
-    if len(mesh.faces) <= 40000:
+    if len(mesh.faces) <= 160000:
         ray_origins = contact_pts - np.array([0.0, 0.0, 0.30])
         ray_dirs = np.tile(np.array([0.0, 0.0, -1.0]), (len(contact_pts), 1))
         hit_locs, index_ray, _ = mesh.ray.intersects_location(ray_origins=ray_origins, ray_directions=ray_dirs)
