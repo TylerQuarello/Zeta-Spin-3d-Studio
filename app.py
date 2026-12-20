@@ -143,7 +143,8 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
 
 
-    if not main_body.is_watertight and len(kept) == 1:
+    if not main_body.is_watertight and len(kept) == 1 and len(main_body.faces) < 5000:
+
         max_extent = float(np.max(main_body.extents))
         pitch = max(max_extent / 65.0, 0.90)
 
