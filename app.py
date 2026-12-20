@@ -139,14 +139,15 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
     main_body.merge_vertices()
     main_body.update_faces(main_body.nondegenerate_faces())
     main_body.update_faces(main_body.unique_faces())
-    main_body.fill_holes()
     main_body.fix_normals()
 
 
 
-    if not main_body.is_watertight:
-        max_extent = float(np.max(main_body.extents))
-        pitch = max(max_extent / 80.0, 0.75)
+        if not main_body.is_watertight and len(kept) == 1:
+            max_extent = float(np.max(main_body.extents))
+            pitch = max(max_extent / 65.0, 0.90)
+
+
 
 
         vox = main_body.voxelized(pitch=pitch)
