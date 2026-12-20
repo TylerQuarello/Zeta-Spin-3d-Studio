@@ -339,7 +339,7 @@ def generate_auto_supports(
     grid_keys = np.round(pts[:, :2] / 4.0).astype(int)
     _, unique_indices = np.unique(grid_keys, axis=0, return_index=True)
     contact_pts = pts[unique_indices]
-        contact_pts = contact_pts[:85]
+    contact_pts = contact_pts[:85]
 
 
     blocked = np.zeros(len(contact_pts), dtype=bool)
