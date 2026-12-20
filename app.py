@@ -143,19 +143,19 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
 
 
-        if not main_body.is_watertight and len(kept) == 1:
-            max_extent = float(np.max(main_body.extents))
-            pitch = max(max_extent / 65.0, 0.90)
+    if not main_body.is_watertight and len(kept) == 1:
+        max_extent = float(np.max(main_body.extents))
+        pitch = max(max_extent / 65.0, 0.90)
 
 
 
 
-        vox = main_body.voxelized(pitch=pitch)
-        mat = vox.matrix.copy()
-        mat[:, :, 0] = True
-        vox_sealed = trimesh.voxel.VoxelGrid(encoding=mat, transform=vox.transform).fill()
-        main_body = vox_sealed.marching_cubes
-        main_body.fix_normals()
+    vox = main_body.voxelized(pitch=pitch)
+    mat = vox.matrix.copy()
+    mat[:, :, 0] = True
+    vox_sealed = trimesh.voxel.VoxelGrid(encoding=mat, transform=vox.transform).fill()
+    main_body = vox_sealed.marching_cubes
+    main_body.fix_normals()
 
     if trim_bottom_mm > 0.0 and main_body.extents[2] > (trim_bottom_mm * 3.0):
         cut_z = float(main_body.bounds[0, 2]) + trim_bottom_mm
