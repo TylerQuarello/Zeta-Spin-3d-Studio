@@ -117,13 +117,36 @@ def sweep_watertight_tubes(trajectories: np.ndarray, radius: float = 0.14, n_sid
     combined.fix_normals()
     return combined
 
-def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_pitch_ratio: float = 0.006) -> trimesh.Trimesh:
-    """Cleans raw Creality CR-Scan 01 meshes into watertight, flat-bottomed solids."""
-    loaded = trimesh.load(file_path, force="mesh")
+def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_pitch_ratio: float = 0.012) -> trimesh.Trimesh:
+    """Cleans raw Creality CR-Scan 01 meshes into watertight, flat-based printable solids."""
+    import gc, struct
+    if file_path.lower().endswith(".stl") and os.path.getsize(file_path) > 2_500_000:
+        with open(file_path, "rb") as f:
+            f.read(80)
+            count_bytes = f.read(4)
+            if len(count_bytes) == 4:
+                tri_count = struct.unpack("<I", count_bytes)[0]
+                if 30000 < tri_count < 2_000_000 and os.path.getsize(file_path) == 84 + tri_count * 50:
+                    dt = np.dtype([("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("attr", "<u2")])
+                    data = np.fromfile(f, dtype=dt, count=tri_count)
+                    step = max(1, tri_count // 30000)
+                    tris = data["v"][::step].reshape(-1, 3)
+                    del data
+                    gc.collect()
+                    loaded = trimesh.Trimesh(vertices=tris, faces=np.arange(len(tris)).reshape(-1, 3), process=False)
+                else:
+                    loaded = trimesh.load(file_path, force="mesh")
+            else:
+                loaded = trimesh.load(file_path, force="mesh")
+    else:
+        loaded = trimesh.load(file_path, force="mesh")
+
     if isinstance(loaded, trimesh.Scene):
         loaded = trimesh.util.concatenate(tuple(loaded.geometry.values()))
-    if len(loaded.faces) > 25000:
-        loaded = loaded.simplify_quadric_decimation(face_count=25000)
+    if len(loaded.faces) > 30000:
+        loaded = loaded.simplify_quadric_decimation(face_count=30000)
+    gc.collect()
+
 
     components = loaded.split(only_watertight=False)
     main_body = max(components, key=lambda c: len(c.faces)) if len(components) > 1 else loaded.copy()
