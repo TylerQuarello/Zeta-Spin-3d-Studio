@@ -131,7 +131,10 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
 
 
     components = loaded.split(only_watertight=False)
-    main_body = max(components, key=lambda c: len(c.faces)) if len(components) > 1 else loaded.copy()
+    min_faces = max(50, int(len(loaded.faces) * 0.02))
+    kept = [c for c in components if len(c.faces) >= min_faces]
+    main_body = trimesh.util.concatenate(kept) if kept else max(components, key=lambda c: len(c.faces))
+
 
     main_body.merge_vertices()
     main_body.update_faces(main_body.nondegenerate_faces())
