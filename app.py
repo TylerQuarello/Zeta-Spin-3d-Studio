@@ -463,6 +463,7 @@ def generate_auto_supports(
             all_supports = trimesh.util.concatenate(support_solids)
             combined = trimesh.util.concatenate([mesh, all_supports])
 
+
     return combined, all_supports
 
 
