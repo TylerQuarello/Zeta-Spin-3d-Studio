@@ -3,3 +3,4 @@ manifold3d
 scipy
 numpy
 gradio
+rtree
