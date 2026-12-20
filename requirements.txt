@@ -8,3 +8,4 @@ networkx
 scikit-image
 shapely
 mapbox_earcut
+fast-simplification
