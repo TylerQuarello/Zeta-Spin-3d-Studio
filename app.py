@@ -118,7 +118,7 @@ def sweep_watertight_tubes(trajectories: np.ndarray, radius: float = 0.14, n_sid
     return combined
 
 def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_pitch_ratio: float = 0.012) -> trimesh.Trimesh:
-    """Cleans raw Creality CR-Scan 01 meshes into watertight, flat-based printable solids."""
+    """Cleans raw Creality CR-Scan 01 & high-poly ZBrush meshes via O(N) centroid vertex clustering."""
     import gc, struct
     import fast_simplification
 
@@ -128,30 +128,45 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
         with open(file_path, "rb") as f:
             f.seek(80)
             tri_count = struct.unpack("<I", f.read(4))[0]
-        if 150000 < tri_count < 4_000_000 and file_size == 84 + tri_count * 50:
+        if 150000 < tri_count < 5_000_000 and file_size == 84 + tri_count * 50:
             dt = np.dtype([("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("attr", "<u2")])
             mm = np.memmap(file_path, dtype=dt, mode="r", offset=84, shape=(tri_count,))
             verts_f32 = np.array(mm["v"], dtype=np.float32).reshape(-1, 3)
             del mm
             gc.collect()
 
-            # Linear O(N) spatial-grid vertex welding (5x faster & 60% less RAM than np.unique sort)
             vmin = verts_f32.min(axis=0)
-            scale = 2000.0  # 0.0005 mm precision
-            q = np.floor((verts_f32 - vmin) * scale).astype(np.int64)
+            extent = float(np.max(verts_f32.max(axis=0) - vmin))
+            target_grid = 220.0 if tri_count > 350000 else 2000.0
+            cell_size = max(extent / target_grid, 1e-4)
+
+            q = np.floor((verts_f32 - vmin) / cell_size).astype(np.int64)
             dims = q.max(axis=0) + 1
             flat_hash = q[:, 0] + dims[0] * (q[:, 1] + dims[1] * q[:, 2])
             del q
-            uniq_hashes, first_idx = np.unique(flat_hash, return_index=True)
-            faces = np.searchsorted(uniq_hashes, flat_hash).reshape(-1, 3).astype(np.int32)
-            del flat_hash, uniq_hashes
-            uniq_verts = verts_f32[first_idx]
-            del verts_f32, first_idx
+
+            uniq_hashes = np.unique(flat_hash)
+            inv = np.searchsorted(uniq_hashes, flat_hash).astype(np.int32)
+            del flat_hash
+
+            n_uniq = len(uniq_hashes)
+            del uniq_hashes
+            counts = np.bincount(inv, minlength=n_uniq).astype(np.float32)
+            uniq_verts = np.column_stack([
+                np.bincount(inv, weights=verts_f32[:, axis], minlength=n_uniq) / counts
+                for axis in range(3)
+            ]).astype(np.float32)
+            del verts_f32, counts
+
+            faces = inv.reshape(-1, 3)
+            del inv
+            valid = (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])
+            faces = faces[valid]
+            del valid
             gc.collect()
 
-            target_faces = 110000 if tri_count > 450000 else 150000
-            if len(faces) > target_faces:
-                reduction = 1.0 - (float(target_faces) / float(len(faces)))
+            if len(faces) > 150000:
+                reduction = 1.0 - (150000.0 / float(len(faces)))
                 uniq_verts, faces = fast_simplification.simplify(uniq_verts, faces, target_reduction=reduction)
                 gc.collect()
 
@@ -166,6 +181,9 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
     if len(loaded.faces) > 150000:
         loaded = loaded.simplify_quadric_decimation(face_count=150000)
     gc.collect()
+
+
+
 
 
 
@@ -734,7 +752,7 @@ with gr.Blocks(title="ZetaSpin & CR-Scan 01 Print-Ready Studio") as demo:
     )
 
 if __name__ == "__main__":
-                demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)), max_file_size="20mb")
-
+                   demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)), max_file_size="75mb")
+ 
 
 
