@@ -128,7 +128,7 @@ def clean_creality_cr1_scan(file_path: str, trim_bottom_mm: float = 1.5, voxel_p
         with open(file_path, "rb") as f:
             f.seek(80)
             tri_count = struct.unpack("<I", f.read(4))[0]
-               if 150000 < tri_count < 5_000_000 and file_size >= 84 + tri_count * 50:
+        if 150000 < tri_count < 5_000_000 and file_size >= 84 + tri_count * 50:
  
             dt = np.dtype([("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("attr", "<u2")])
             mm = np.memmap(file_path, dtype=dt, mode="r", offset=84, shape=(tri_count,))
